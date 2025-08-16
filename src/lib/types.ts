@@ -16,7 +16,7 @@ export interface BuildingData {
   roofHeight: number;
   color: string;
   roofColor: string;
-  ratingBoost?: number;
+  energyBoost?: number;
   type?: string;
 }
 
@@ -51,8 +51,8 @@ export type PopAnimation = {
 
 export interface GameState {
   coins: number;
-  rating: number;
-  maxRating: number;
+  energy: number;
+  maxEnergy: number;
   buildings: Building[];
   quests: Quest[];
   stats: {
@@ -62,5 +62,3 @@ export interface GameState {
   coinsToDraw: Coin[];
   animations: PopAnimation[];
 }
-
-    

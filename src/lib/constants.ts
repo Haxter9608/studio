@@ -10,7 +10,7 @@ export const BUILDING_DATA: Record<string, BuildingData> = {
     roofHeight: 30,
     color: '#E6BF83', // yellow
     roofColor: '#B46A48', // brown
-    ratingBoost: 10,
+    energyBoost: 10,
     type: 'house'
   },
   hospital: {
@@ -21,7 +21,7 @@ export const BUILDING_DATA: Record<string, BuildingData> = {
     roofHeight: 0, // flat roof
     color: '#F0F0F0', // white
     roofColor: '#E0E0E0',
-    ratingBoost: 50,
+    energyBoost: 50,
     type: 'hospital'
   },
   school: {
@@ -32,7 +32,7 @@ export const BUILDING_DATA: Record<string, BuildingData> = {
     roofHeight: 40,
     color: '#4A6EAA', // blue
     roofColor: '#C04444', // red
-    ratingBoost: 100,
+    energyBoost: 100,
     type: 'school'
   },
 };
@@ -69,5 +69,3 @@ export const QUESTS_DATA: QuestData[] = [
     reward: 300,
   },
 ];
-
-    

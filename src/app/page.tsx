@@ -42,7 +42,7 @@ const Game = () => {
   
   return (
     <main className="relative w-screen h-screen overflow-hidden bg-background font-body">
-      <TopPanel coins={gameState.coins} rating={gameState.rating} maxRating={gameState.maxRating} />
+      <TopPanel coins={gameState.coins} rating={gameState.stats.totalCoinsCollected} energy={gameState.energy} maxEnergy={gameState.maxEnergy} />
       <GameCanvas
         buildings={gameState.buildings}
         coins={gameState.coinsToDraw}
