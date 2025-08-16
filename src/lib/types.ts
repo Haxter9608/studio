@@ -6,7 +6,6 @@ export interface Building {
   type: BuildingType;
   x: number;
   y: number;
-  placedTime: number;
 }
 
 export interface BuildingData {
@@ -18,6 +17,7 @@ export interface BuildingData {
   color: string;
   roofColor: string;
   ratingBoost?: number;
+  type?: string;
 }
 
 export interface Coin {
@@ -62,3 +62,5 @@ export interface GameState {
   coinsToDraw: Coin[];
   animations: PopAnimation[];
 }
+
+    

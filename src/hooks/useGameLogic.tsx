@@ -50,12 +50,28 @@ const gameReducer = (state: GameState, action: Action): GameState => {
       };
     case 'SPAWN_COIN': {
       if (state.coinsToDraw.length >= MAX_COINS) return state;
-
+      
+      // Simple spawning logic for now
+      const x = Math.random() * (window.innerWidth - 60) + 30;
+      const y = Math.random() * (window.innerHeight - 60) + 30;
+      
+      // We will re-use the isonroad logic from canvas, but it's not ideal.
+      // A better solution would be to have a shared grid logic.
+      const CELL_SIZE = 75;
+      const isoX = (x / (CELL_SIZE * 2)) + (y / CELL_SIZE);
+      const isoY = (y / CELL_SIZE) - (x / (CELL_SIZE * 2));
+      const col = Math.round(isoX);
+      const row = Math.round(isoY);
+      
+      // Don't spawn on roads
+      if (col % 2 === 0 || row % 2 === 0) {
+        return state;
+      }
+      
       const newCoin = {
         id: Date.now(),
-        // Simple spawning logic for now
-        x: Math.random() * (window.innerWidth - 60) + 30,
-        y: Math.random() * (window.innerHeight - 60) + 30,
+        x,
+        y,
         creationTime: Date.now(),
       };
       return { ...state, coinsToDraw: [...state.coinsToDraw, newCoin] };
@@ -92,7 +108,6 @@ const gameReducer = (state: GameState, action: Action): GameState => {
         type: action.buildingType,
         x: action.position.x,
         y: action.position.y,
-        placedTime: Date.now(),
       };
       
       const newBuildingsBuilt = {
@@ -114,7 +129,7 @@ const gameReducer = (state: GameState, action: Action): GameState => {
     }
     case 'CLAIM_QUEST_REWARD': {
         const quest = state.quests.find(q => q.id === action.questId);
-        if (!quest || !quest.completed || quest.claimed) return state;
+        if (!quest || !quest.completed || !quest.claimed) return state;
 
         return {
             ...state,
@@ -240,3 +255,5 @@ export const GameStateProvider = ({ children }: { children: React.ReactNode }) =
 };
 
 export const useGameLogic = () => useContext(GameStateContext);
+
+    

@@ -15,6 +15,12 @@ interface GameCanvasProps {
   dispatch: React.Dispatch<any>;
 }
 
+const CELL_SIZE = 75;
+const ROAD_WIDTH = 60;
+const ROAD_COLOR = '#909090';
+const ROAD_LINE_COLOR = '#E5E5E5';
+const GRASS_COLOR = '#5DBB63';
+
 const GameCanvas: React.FC<GameCanvasProps> = ({
   buildings,
   coins,
@@ -26,6 +32,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const [isPlacementValid, setIsPlacementValid] = useState(true);
 
   const getCanvasAndContext = () => {
     const canvas = canvasRef.current;
@@ -33,6 +40,26 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     const ctx = canvas.getContext('2d');
     return { canvas, ctx };
   };
+
+  const isOnRoad = (x: number, y: number) => {
+      // Simplified check: roads are on a grid.
+      // This logic should match the road drawing logic in drawBackground
+      const isoX = (x / (CELL_SIZE * 2)) + (y / CELL_SIZE);
+      const isoY = (y / CELL_SIZE) - (x / (CELL_SIZE * 2));
+      
+      const col = Math.round(isoX);
+      const row = Math.round(isoY);
+      
+      // Roads are at every 2nd cell index (e.g., 0, 2, 4...)
+      return col % 2 === 0 || row % 2 === 0;
+  };
+
+  useEffect(() => {
+    if (placingBuilding) {
+      setIsPlacementValid(!isOnRoad(mousePos.x, mousePos.y));
+    }
+  }, [mousePos, placingBuilding]);
+
 
   useEffect(() => {
     const { canvas } = getCanvasAndContext();
@@ -49,7 +76,9 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
       const clickY = e.clientY - rect.top;
 
       if (placingBuilding) {
-        onPlaceBuilding(clickX, clickY);
+        if (!isOnRoad(clickX, clickY)) {
+            onPlaceBuilding(clickX, clickY);
+        }
       } else {
         const clickedCoin = [...coins]
           .reverse()
@@ -93,7 +122,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
       
       // Sort buildings by y-position for correct z-ordering
       const sortedBuildings = [...buildings].sort((a, b) => a.y - b.y);
-      sortedBuildings.forEach(building => drawBuilding(ctx, building, time));
+      sortedBuildings.forEach(building => drawBuilding(ctx, building));
 
       if (placingBuilding) {
         drawBuildingGhost(ctx, placingBuilding, mousePos.x, mousePos.y);
@@ -111,48 +140,57 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     return () => {
       window.cancelAnimationFrame(animationFrameId);
     };
-  }, [buildings, coins, placingBuilding, mousePos, animations]);
+  }, [buildings, coins, placingBuilding, mousePos, animations, isPlacementValid]);
 
   const drawBackground = (ctx: CanvasRenderingContext2D, width: number, height: number) => {
-    ctx.fillStyle = '#5DBB63'; // Grass color
+    ctx.fillStyle = GRASS_COLOR;
     ctx.fillRect(0, 0, width, height);
-    
-    ctx.strokeStyle = '#909090'; // Road color
-    ctx.lineWidth = 60;
-    ctx.lineCap = 'round';
-    
-    // Draw isometric road grid
-    for(let i = -width; i < width * 1.5; i+=150) {
+
+    ctx.strokeStyle = ROAD_COLOR;
+    ctx.lineWidth = ROAD_WIDTH;
+    ctx.lineCap = 'butt'; // Use butt for sharp corners
+
+    // Draw isometric road grid (every 2nd cell is a road)
+    const gridSpacing = CELL_SIZE * 2;
+    for (let i = -width; i < width * 1.5; i += gridSpacing) {
         ctx.beginPath();
-        ctx.moveTo(i, -100);
-        ctx.lineTo(i + height * 2, height + 100);
+        ctx.moveTo(i - gridSpacing, -100);
+        ctx.lineTo(i - gridSpacing + height * 2, height + 100);
         ctx.stroke();
     }
-     for(let i = -width; i < width * 1.5; i+=150) {
+    for (let i = -width; i < width * 1.5; i += gridSpacing) {
         ctx.beginPath();
-        ctx.moveTo(i + height * 2, -100);
-        ctx.lineTo(i, height + 100);
+        ctx.moveTo(i - gridSpacing + height * 2, -100);
+        ctx.lineTo(i - gridSpacing, height + 100);
         ctx.stroke();
     }
+    
+    // Draw road lines
+    ctx.strokeStyle = ROAD_LINE_COLOR;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 15]);
+
+    for (let i = -width; i < width * 1.5; i += gridSpacing) {
+        ctx.beginPath();
+        ctx.moveTo(i - gridSpacing, -100);
+        ctx.lineTo(i - gridSpacing + height * 2, height + 100);
+        ctx.stroke();
+    }
+    for (let i = -width; i < width * 1.5; i += gridSpacing) {
+        ctx.beginPath();
+        ctx.moveTo(i - gridSpacing + height * 2, -100);
+        ctx.lineTo(i - gridSpacing, height + 100);
+        ctx.stroke();
+    }
+    
+    ctx.setLineDash([]); // Reset line dash
   };
   
-  const drawBuilding = (ctx: CanvasRenderingContext2D, building: Building, time: number) => {
+  const drawBuilding = (ctx: CanvasRenderingContext2D, building: Building) => {
     const data = BUILDING_DATA[building.type];
-    const timeSincePlaced = (time - building.placedTime) / 1000;
-    
-    let scale = 1;
-    let opacity = 1;
-    
-    if (timeSincePlaced < 0.5) {
-        const t = timeSincePlaced / 0.5;
-        opacity = t;
-        scale = 0.8 + 0.3 * Math.sin(t * Math.PI) - 0.1 * Math.sin(t * Math.PI * 2);
-    }
 
     ctx.save();
-    ctx.globalAlpha = opacity;
     ctx.translate(building.x, building.y);
-    ctx.scale(scale, scale);
     ctx.lineWidth = 3;
     ctx.strokeStyle = '#222';
 
@@ -232,7 +270,11 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
   const drawBuildingGhost = (ctx: CanvasRenderingContext2D, type: BuildingType, x: number, y: number) => {
     const data = BUILDING_DATA[type];
     ctx.save();
-    ctx.globalAlpha = 0.5;
+    
+    // Green tint for valid placement, red for invalid
+    const placementColor = isPlacementValid ? 'rgba(0, 255, 0, 0.3)' : 'rgba(255, 0, 0, 0.3)';
+    ctx.globalAlpha = 0.7;
+
 
     const w = data.width / 2;
     const h = data.height;
@@ -245,7 +287,11 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     ctx.lineTo(x, y - h);
     ctx.closePath();
     ctx.fill();
+    
+    ctx.fillStyle = placementColor;
+    ctx.fill();
 
+    ctx.fillStyle = data.color;
     ctx.beginPath();
     ctx.moveTo(x,y);
     ctx.lineTo(x - w, y - w/2);
@@ -253,6 +299,10 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     ctx.lineTo(x, y - h);
     ctx.closePath();
     ctx.fill();
+    
+    ctx.fillStyle = placementColor;
+    ctx.fill();
+
 
     ctx.restore();
   }
@@ -310,3 +360,5 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
 };
 
 export default GameCanvas;
+
+    
