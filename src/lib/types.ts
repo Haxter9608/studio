@@ -1,3 +1,4 @@
+
 export type BuildingType = 'house' | 'hospital' | 'school';
 
 export interface Building {
@@ -13,7 +14,10 @@ export interface BuildingData {
   price: number;
   width: number;
   height: number;
+  roofHeight: number;
   color: string;
+  roofColor: string;
+  ratingBoost?: number;
 }
 
 export interface Coin {
@@ -47,8 +51,8 @@ export type PopAnimation = {
 
 export interface GameState {
   coins: number;
-  energy: number;
-  maxEnergy: number;
+  rating: number;
+  maxRating: number;
   buildings: Building[];
   quests: Quest[];
   stats: {

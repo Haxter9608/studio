@@ -1,26 +1,36 @@
+
 import type { BuildingData, QuestData } from './types';
 
 export const BUILDING_DATA: Record<string, BuildingData> = {
   house: {
-    name: "Kenny's House",
+    name: "Дом",
     price: 50,
-    width: 80,
-    height: 70,
-    color: '#A0522D',
+    width: 90,
+    height: 60,
+    roofHeight: 30,
+    color: '#E6BF83', // yellow
+    roofColor: '#B46A48', // brown
+    ratingBoost: 10,
   },
   hospital: {
-    name: "Hell's Pass Hospital",
-    price: 250,
+    name: "Больница",
+    price: 300,
     width: 120,
-    height: 90,
-    color: '#F0E68C',
+    height: 80,
+    roofHeight: 0, // flat roof
+    color: '#F0F0F0', // white
+    roofColor: '#E0E0E0',
+    ratingBoost: 50,
   },
   school: {
-    name: "South Park Elementary",
-    price: 500,
-    width: 150,
-    height: 100,
-    color: '#B22222',
+    name: "T&P",
+    price: 600,
+    width: 110,
+    height: 90,
+    roofHeight: 40,
+    color: '#4A6EAA', // blue
+    roofColor: '#C04444', // red
+    ratingBoost: 100,
   },
 };
 
@@ -49,7 +59,7 @@ export const QUESTS_DATA: QuestData[] = [
   },
     {
     id: 'build_1_school',
-    description: 'Построй 1 школу',
+    description: 'Построй 1 T&P',
     type: 'BUILD_BUILDINGS',
     buildingType: 'school',
     goal: 1,

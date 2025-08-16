@@ -1,36 +1,37 @@
+
 "use client";
 
-import { DollarSign, Zap } from 'lucide-react';
+import { DollarSign, Star } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
-import { Card, CardContent } from '@/components/ui/card';
 
 interface TopPanelProps {
   coins: number;
-  energy: number;
-  maxEnergy: number;
+  rating: number;
+  maxRating: number;
 }
 
-const TopPanel: React.FC<TopPanelProps> = ({ coins, energy, maxEnergy }) => {
+const TopPanel: React.FC<TopPanelProps> = ({ coins, rating, maxRating }) => {
   return (
     <div className="fixed top-0 left-0 right-0 p-4 z-10">
       <div className="container mx-auto max-w-4xl">
         <div className="grid grid-cols-2 gap-4">
-          <Card className="font-headline border-2 border-black shadow-[4px_4px_0px_#000]">
-            <CardContent className="p-3 flex items-center justify-center sm:justify-start gap-3">
-              <DollarSign className="w-8 h-8 text-primary-foreground fill-primary" />
-              <span className="text-2xl sm:text-3xl font-bold">{Math.floor(coins)}</span>
-            </CardContent>
-          </Card>
-          
-          <Card className="font-headline border-2 border-black shadow-[4px_4px_0px_#000]">
-            <CardContent className="p-3 flex items-center gap-3">
-                <Zap className="w-8 h-8 text-green-400 fill-green-500" />
-                <div className="w-full">
-                    <Progress value={(energy / maxEnergy) * 100} className="h-4 border-2 border-black" />
-                    <div className="text-center text-sm font-bold mt-1">{Math.floor(energy)} / {maxEnergy}</div>
+            <div className="flex items-center gap-2 p-2 bg-[#2D2D7D] border-4 border-blue-300 rounded-lg">
+                <Star className="w-8 h-8 text-orange-400 fill-orange-400" />
+                <div className="w-full bg-slate-600 rounded-full h-6 border-2 border-blue-300 overflow-hidden">
+                    <div className="bg-orange-500 h-full rounded-full" style={{ width: `${(rating / maxRating) * 100}%` }}></div>
                 </div>
-            </CardContent>
-          </Card>
+                 <span className="text-xl font-bold text-white pr-2">+</span>
+            </div>
+
+            <div className="flex items-center justify-between p-2 bg-[#2D2D7D] border-4 border-blue-300 rounded-lg">
+                <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-full bg-yellow-400 flex items-center justify-center font-bold text-lg text-yellow-800">
+                        $
+                    </div>
+                    <span className="text-2xl font-bold text-white">{Math.floor(coins)}</span>
+                </div>
+                <span className="text-xl font-bold text-white pr-2">+</span>
+            </div>
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState } from 'react';
@@ -50,12 +51,11 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
       if (placingBuilding) {
         onPlaceBuilding(clickX, clickY);
       } else {
-        // Check for coin clicks
         const clickedCoin = [...coins]
           .reverse()
           .find(coin => {
             const distance = Math.sqrt(Math.pow(clickX - coin.x, 2) + Math.pow(clickY - coin.y, 2));
-            return distance < 20; // Coin radius
+            return distance < 25; // Coin radius
           });
         if (clickedCoin) {
           onCoinClick(clickedCoin.id);
@@ -87,29 +87,20 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
           ctx.scale(dpr, dpr);
       }
       
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, rect.width, rect.height);
       
-      // Draw Grass
-      ctx.fillStyle = '#A2D729';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawBackground(ctx, rect.width, rect.height);
       
-      // Draw Roads
-      ctx.fillStyle = '#808080';
-      ctx.fillRect(0, rect.height * 0.2 - 20, rect.width, 40);
-      ctx.fillRect(0, rect.height * 0.8 - 20, rect.width, 40);
-      
-      // Draw Buildings
-      buildings.forEach(building => drawBuilding(ctx, building, time));
+      // Sort buildings by y-position for correct z-ordering
+      const sortedBuildings = [...buildings].sort((a, b) => a.y - b.y);
+      sortedBuildings.forEach(building => drawBuilding(ctx, building, time));
 
-      // Draw placing building ghost
       if (placingBuilding) {
         drawBuildingGhost(ctx, placingBuilding, mousePos.x, mousePos.y);
       }
       
-      // Draw Coins
       coins.forEach(coin => drawCoin(ctx, coin, time));
       
-      // Draw Animations
       animations.forEach(anim => drawPopAnimation(ctx, anim, time));
 
       animationFrameId = window.requestAnimationFrame(render);
@@ -121,6 +112,29 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
       window.cancelAnimationFrame(animationFrameId);
     };
   }, [buildings, coins, placingBuilding, mousePos, animations]);
+
+  const drawBackground = (ctx: CanvasRenderingContext2D, width: number, height: number) => {
+    ctx.fillStyle = '#5DBB63'; // Grass color
+    ctx.fillRect(0, 0, width, height);
+    
+    ctx.strokeStyle = '#909090'; // Road color
+    ctx.lineWidth = 60;
+    ctx.lineCap = 'round';
+    
+    // Draw isometric road grid
+    for(let i = -width; i < width * 1.5; i+=150) {
+        ctx.beginPath();
+        ctx.moveTo(i, -100);
+        ctx.lineTo(i + height * 2, height + 100);
+        ctx.stroke();
+    }
+     for(let i = -width; i < width * 1.5; i+=150) {
+        ctx.beginPath();
+        ctx.moveTo(i + height * 2, -100);
+        ctx.lineTo(i, height + 100);
+        ctx.stroke();
+    }
+  };
   
   const drawBuilding = (ctx: CanvasRenderingContext2D, building: Building, time: number) => {
     const data = BUILDING_DATA[building.type];
@@ -129,28 +143,88 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     let scale = 1;
     let opacity = 1;
     
-    // Fade-in and bounce animation
     if (timeSincePlaced < 0.5) {
-        const t = timeSincePlaced / 0.5; // Normalized time 0-1
+        const t = timeSincePlaced / 0.5;
         opacity = t;
-        scale = 0.8 + 0.3 * Math.sin(t * Math.PI) - 0.1 * Math.sin(t * Math.PI * 2); // bounce effect
+        scale = 0.8 + 0.3 * Math.sin(t * Math.PI) - 0.1 * Math.sin(t * Math.PI * 2);
     }
 
     ctx.save();
     ctx.globalAlpha = opacity;
     ctx.translate(building.x, building.y);
     ctx.scale(scale, scale);
-
-    ctx.fillStyle = data.color;
-    ctx.strokeStyle = 'black';
     ctx.lineWidth = 3;
-    ctx.fillRect(-data.width/2, -data.height/2, data.width, data.height);
-    ctx.strokeRect(-data.width/2, -data.height/2, data.width, data.height);
+    ctx.strokeStyle = '#222';
 
-    ctx.fillStyle = 'black';
-    ctx.font = '12px "Belleza"';
-    ctx.textAlign = 'center';
-    ctx.fillText(data.name, 0, data.height / 2 + 15);
+    // Draw isometric cube
+    const w = data.width / 2;
+    const h = data.height;
+    const rh = data.roofHeight;
+
+    // Base
+    const x = 0, y = 0;
+
+    // Main Body
+    ctx.fillStyle = data.color;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w, y - w/2);
+    ctx.lineTo(x + w, y - w/2 - h);
+    ctx.lineTo(x, y - h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x - w, y - w/2);
+    ctx.lineTo(x - w, y - w/2 - h);
+    ctx.lineTo(x, y - h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if(data.type === 'hospital'){
+        // Red Cross
+        ctx.fillStyle = '#D9534F';
+        ctx.fillRect(x-15, y - h, 30, 10);
+        ctx.fillRect(x-5, y - h + 15, 10, -30);
+    }
+
+    // Roof
+    if (rh > 0) {
+      ctx.fillStyle = data.roofColor;
+      ctx.beginPath();
+      ctx.moveTo(x, y - h - rh);
+      ctx.lineTo(x + w, y - w/2 - h);
+      ctx.lineTo(x, y - h);
+      ctx.lineTo(x-w, y-w/2 - h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+       if(data.type === 'school'){
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 14px "Belleza"';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.save();
+        ctx.transform(1, -0.5, 0, 1, 0, -h - rh/2 + 20);
+        ctx.fillText("T&P", -w / 2 + 10, w / 4);
+        ctx.restore();
+      }
+    } else {
+       // Flat roof for hospital
+      ctx.fillStyle = data.roofColor;
+      ctx.beginPath();
+      ctx.moveTo(x, y - h);
+      ctx.lineTo(x + w, y - w/2 - h);
+      ctx.lineTo(x, y - w - h);
+      ctx.lineTo(x - w, y - w/2 - h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
 
     ctx.restore();
   };
@@ -159,39 +233,54 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     const data = BUILDING_DATA[type];
     ctx.save();
     ctx.globalAlpha = 0.5;
+
+    const w = data.width / 2;
+    const h = data.height;
+
     ctx.fillStyle = data.color;
-    ctx.strokeStyle = 'black';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([6, 6]);
-    ctx.fillRect(x - data.width / 2, y - data.height / 2, data.width, data.height);
-    ctx.strokeRect(x - data.width / 2, y - data.height / 2, data.width, data.height);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w, y - w/2);
+    ctx.lineTo(x + w, y - w/2 - h);
+    ctx.lineTo(x, y - h);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x - w, y - w/2);
+    ctx.lineTo(x - w, y - w/2 - h);
+    ctx.lineTo(x, y - h);
+    ctx.closePath();
+    ctx.fill();
+
     ctx.restore();
   }
 
   const drawCoin = (ctx: CanvasRenderingContext2D, coin: Coin, time: number) => {
-    const pulse = 1 + Math.sin(time * 0.005) * 0.2;
-    const radius = 15 * pulse;
+    const pulse = 1 + Math.sin(time * 0.005) * 0.1;
+    const radius = 18 * pulse;
     
     ctx.save();
     ctx.beginPath();
     ctx.arc(coin.x, coin.y, radius, 0, 2 * Math.PI, false);
     ctx.fillStyle = '#FFD700';
     ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'black';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#DAA520';
     ctx.stroke();
 
-    ctx.fillStyle = 'black';
-    ctx.font = `${18 * pulse}px "Belleza"`;
+    ctx.fillStyle = '#DAA520';
+    ctx.font = `bold ${18 * pulse}px "Belleza"`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('$', coin.x, coin.y + 2);
+    ctx.fillText('$', coin.x, coin.y + 1);
 
     ctx.restore();
   };
   
   const drawPopAnimation = (ctx: CanvasRenderingContext2D, anim: PopAnimation, time: number) => {
-      const duration = 1000; // 1 second
+      const duration = 1000;
       const timeElapsed = time - anim.startTime;
 
       if (timeElapsed > duration) {
@@ -200,15 +289,15 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
       }
       
       const progress = timeElapsed / duration;
-      const yOffset = -progress * 50;
-      const opacity = 1 - progress;
+      const yOffset = -progress * 60;
+      const opacity = 1 - Math.sqrt(progress);
 
       ctx.save();
       ctx.globalAlpha = opacity;
       ctx.fillStyle = 'white';
       ctx.strokeStyle = 'black';
       ctx.lineWidth = 2;
-      ctx.font = 'bold 24px "Belleza"';
+      ctx.font = 'bold 28px "Belleza"';
       ctx.textAlign = 'center';
       
       const newY = anim.y + yOffset;

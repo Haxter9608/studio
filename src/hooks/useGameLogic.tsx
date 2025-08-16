@@ -1,3 +1,4 @@
+
 "use client";
 
 import { createContext, useContext, useReducer, useEffect } from 'react';
@@ -5,17 +6,17 @@ import type { GameState, Quest, BuildingType } from '@/lib/types';
 import { QUESTS_DATA, BUILDING_DATA } from '@/lib/constants';
 import { useToast } from "@/hooks/use-toast"
 
-const ENERGY_REGEN_RATE = 1; // 1 energy
-const ENERGY_REGEN_INTERVAL = 10000; // every 10 seconds
-const COIN_SPAWN_INTERVAL = 4000; // every 3-5 seconds (avg 4)
+const RATING_REGEN_RATE = 1; // 1 rating point
+const RATING_REGEN_INTERVAL = 5000; // every 5 seconds
+const COIN_SPAWN_INTERVAL = 4000;
 const MAX_COINS = 15;
-const COIN_COLLECT_ENERGY_COST = 5;
+const COIN_COLLECT_RATING_COST = 5;
 const SAVE_KEY = 'southParkCityClicker_gameState';
 
 const initialState: GameState = {
   coins: 100,
-  energy: 100,
-  maxEnergy: 100,
+  rating: 100,
+  maxRating: 100,
   buildings: [],
   quests: [],
   stats: {
@@ -28,7 +29,7 @@ const initialState: GameState = {
 
 type Action =
   | { type: 'LOAD_STATE'; payload: GameState }
-  | { type: 'REGEN_ENERGY' }
+  | { type: 'REGEN_RATING' }
   | { type: 'SPAWN_COIN' }
   | { type: 'COLLECT_COIN'; coinId: number }
   | { type: 'ADD_BUILDING'; buildingType: BuildingType; position: { x: number; y: number } }
@@ -40,40 +41,42 @@ type Action =
 const gameReducer = (state: GameState, action: Action): GameState => {
   switch (action.type) {
     case 'LOAD_STATE':
-      return { ...action.payload, quests: syncQuests(action.payload.quests, action.payload.stats) };
-    case 'REGEN_ENERGY':
+      // Reset coinsToDraw and animations on load, they are transient
+      return { ...action.payload, coinsToDraw: [], animations: [], quests: syncQuests(action.payload.quests, action.payload.stats) };
+    case 'REGEN_RATING':
       return {
         ...state,
-        energy: Math.min(state.maxEnergy, state.energy + ENERGY_REGEN_RATE),
+        rating: Math.min(state.maxRating, state.rating + RATING_REGEN_RATE),
       };
     case 'SPAWN_COIN': {
       if (state.coinsToDraw.length >= MAX_COINS) return state;
+
       const newCoin = {
         id: Date.now(),
-        // Spawn on roads (simple logic for now)
-        x: Math.random() * (window.innerWidth - 30) + 15,
-        y: (Math.random() > 0.5 ? 0.2 : 0.8) * window.innerHeight,
+        // Simple spawning logic for now
+        x: Math.random() * (window.innerWidth - 60) + 30,
+        y: Math.random() * (window.innerHeight - 60) + 30,
         creationTime: Date.now(),
       };
       return { ...state, coinsToDraw: [...state.coinsToDraw, newCoin] };
     }
     case 'COLLECT_COIN': {
-      if (state.energy < COIN_COLLECT_ENERGY_COST) {
+      if (state.rating < COIN_COLLECT_RATING_COST) {
         return state;
       }
       const coin = state.coinsToDraw.find(c => c.id === action.coinId);
       if (!coin) return state;
 
-      const amount = Math.floor(Math.random() * 3) + 1;
+      const amount = Math.floor(Math.random() * 5) + 1;
       const newCoins = state.coins + amount;
-      const newEnergy = state.energy - COIN_COLLECT_ENERGY_COST;
+      const newRating = state.rating - COIN_COLLECT_RATING_COST;
       const newTotalCollected = state.stats.totalCoinsCollected + amount;
       const newAnimations = [...state.animations, { id: Date.now(), text: `+${amount}`, x: coin.x, y: coin.y, startTime: Date.now() }];
 
       const newState = {
         ...state,
         coins: newCoins,
-        energy: newEnergy,
+        rating: newRating,
         stats: { ...state.stats, totalCoinsCollected: newTotalCollected },
         coinsToDraw: state.coinsToDraw.filter(c => c.id !== action.coinId),
         animations: newAnimations,
@@ -96,12 +99,16 @@ const gameReducer = (state: GameState, action: Action): GameState => {
         ...state.stats.buildingsBuilt,
         [action.buildingType]: (state.stats.buildingsBuilt[action.buildingType] || 0) + 1,
       };
+      
+      const newMaxRating = state.maxRating + (buildingInfo.ratingBoost || 0);
 
       const newState = {
         ...state,
         coins: state.coins - buildingInfo.price,
         buildings: [...state.buildings, newBuilding],
         stats: { ...state.stats, buildingsBuilt: newBuildingsBuilt },
+        maxRating: newMaxRating,
+        rating: state.rating + (buildingInfo.ratingBoost || 0) // Also add current rating
       };
       return { ...newState, quests: syncQuests(newState.quests, newState.stats) };
     }
@@ -182,12 +189,12 @@ export const GameStateProvider = ({ children }: { children: React.ReactNode }) =
         localStorage.setItem(SAVE_KEY, JSON.stringify(gameState));
     }, [gameState]);
 
-    // Game loop for energy
+    // Game loop for rating
     useEffect(() => {
-        const energyTimer = setInterval(() => {
-            dispatch({ type: 'REGEN_ENERGY' });
-        }, ENERGY_REGEN_INTERVAL);
-        return () => clearInterval(energyTimer);
+        const ratingTimer = setInterval(() => {
+            dispatch({ type: 'REGEN_RATING' });
+        }, RATING_REGEN_INTERVAL);
+        return () => clearInterval(ratingTimer);
     }, []);
 
     // Game loop for coin spawning
@@ -202,10 +209,10 @@ export const GameStateProvider = ({ children }: { children: React.ReactNode }) =
     const dispatchWithToast: React.Dispatch<Action> = (action) => {
       const currentState = gameState;
       if (action.type === 'COLLECT_COIN') {
-        if(currentState.energy < COIN_COLLECT_ENERGY_COST) {
+        if(currentState.rating < COIN_COLLECT_RATING_COST) {
           toast({
-            title: "Ой, всё!",
-            description: "Недостаточно энергии для сбора монетки.",
+            title: "Рейтинг слишком низкий!",
+            description: "Недостаточно рейтинга для сбора монетки.",
             variant: "destructive",
           })
           return;
@@ -215,7 +222,7 @@ export const GameStateProvider = ({ children }: { children: React.ReactNode }) =
          const buildingInfo = BUILDING_DATA[action.buildingType];
          if(currentState.coins < buildingInfo.price) {
            toast({
-            title: "Broke Ass",
+            title: "Недостаточно средств",
             description: `Не хватает ${buildingInfo.price - currentState.coins} монет.`,
             variant: "destructive",
           })
