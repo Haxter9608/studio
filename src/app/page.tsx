@@ -9,6 +9,7 @@ import LeftPanel from '@/components/game/LeftPanel';
 import BuildingShopDialog from '@/components/game/BuildingShopDialog';
 import DailyQuestsDialog from '@/components/game/DailyQuestsDialog';
 import SettingsDialog from '@/components/game/SettingsDialog';
+import StatsDialog from '@/components/game/StatsDialog';
 import { BuildingType } from '@/lib/types';
 import { ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ const Game = () => {
   const [shopOpen, setShopOpen] = useState(false);
   const [questsOpen, setQuestsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [placingBuilding, setPlacingBuilding] = useState<BuildingType | null>(null);
 
   useEffect(() => {
@@ -42,7 +44,7 @@ const Game = () => {
   
   return (
     <main className="relative w-screen h-screen overflow-hidden bg-background font-body">
-      <TopPanel coins={gameState.coins} rating={gameState.stats.totalCoinsCollected} energy={gameState.energy} maxEnergy={gameState.maxEnergy} />
+      <TopPanel coins={gameState.coins} energy={gameState.energy} maxEnergy={gameState.maxEnergy} />
       <GameCanvas
         buildings={gameState.buildings}
         coins={gameState.coinsToDraw}
@@ -55,6 +57,7 @@ const Game = () => {
       <LeftPanel
         onQuestsClick={() => setQuestsOpen(true)}
         onSettingsClick={() => setSettingsOpen(true)}
+        onStatsClick={() => setStatsOpen(true)}
       />
 
       <div className="fixed bottom-4 right-4 z-10">
@@ -85,6 +88,12 @@ const Game = () => {
         isOpen={settingsOpen}
         onOpenChange={setSettingsOpen}
         onReset={() => dispatch({ type: 'RESET_GAME' })}
+      />
+      
+      <StatsDialog
+        isOpen={statsOpen}
+        onOpenChange={setStatsOpen}
+        rating={gameState.stats.totalCoinsCollected}
       />
     </main>
   );
