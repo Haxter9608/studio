@@ -323,6 +323,15 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+
+       // Chimney
+      const chimneyWidth = 10;
+      const chimneyHeight = 25;
+      const chimneyX = x + w * 0.4;
+      const chimneyY = y - h - rh + (w*0.4)/2 + chimneyHeight*0.2;
+      drawIsoRectSide(chimneyX, chimneyY, chimneyWidth, chimneyHeight, '#a0522d');
+      drawIsoRect(chimneyX, chimneyY, chimneyWidth, chimneyHeight, '#8b4513');
+
     } else {
        // Flat roof
       ctx.fillStyle = data.roofColor;

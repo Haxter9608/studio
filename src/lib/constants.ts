@@ -9,7 +9,7 @@ export const BUILDING_DATA: Record<string, BuildingData> = {
     height: 60,
     roofHeight: 30,
     color: '#E6BF83', // yellow
-    roofColor: '#B46A48', // brown
+    roofColor: '#6B4F3A', // dark brown
     energyBoost: 10,
     type: 'house'
   },
@@ -20,7 +20,7 @@ export const BUILDING_DATA: Record<string, BuildingData> = {
     height: 80,
     roofHeight: 0, // flat roof
     color: '#F0F0F0', // white
-    roofColor: '#E0E0E0',
+    roofColor: '#C0C0C0', // silver grey
     energyBoost: 50,
     type: 'hospital'
   },
@@ -31,7 +31,7 @@ export const BUILDING_DATA: Record<string, BuildingData> = {
     height: 90,
     roofHeight: 40,
     color: '#4A6EAA', // blue
-    roofColor: '#C04444', // red
+    roofColor: '#A52A2A', // darker red (brownish)
     energyBoost: 100,
     type: 'school'
   },
