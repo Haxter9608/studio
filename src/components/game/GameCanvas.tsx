@@ -186,7 +186,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     ctx.setLineDash([]); // Reset line dash
   };
   
-  const drawBuilding = (ctx: CanvasRenderingContext2D, building: Building) => {
+    const drawBuilding = (ctx: CanvasRenderingContext2D, building: Building) => {
     const data = BUILDING_DATA[building.type];
 
     ctx.save();
@@ -194,65 +194,137 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
     ctx.lineWidth = 3;
     ctx.strokeStyle = '#222';
 
-    // Draw isometric cube
+    // Isometric dimensions
     const w = data.width / 2;
     const h = data.height;
     const rh = data.roofHeight;
-
-    // Base
     const x = 0, y = 0;
+    
+    // --- Helper function for drawing iso rectangles ---
+    const drawIsoRect = (px: number, py: number, pwidth: number, pheight: number, color: string) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + pwidth, py - pwidth/2);
+        ctx.lineTo(px + pwidth, py - pwidth/2 - pheight);
+        ctx.lineTo(px, py - pheight);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    };
 
-    // Main Body
+    const drawIsoRectSide = (px: number, py: number, pwidth: number, pheight: number, color: string) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(px,py);
+        ctx.lineTo(px - pwidth, py - pwidth/2);
+        ctx.lineTo(px - pwidth, py - pwidth/2 - pheight);
+        ctx.lineTo(px, py - pheight);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    };
+
+
+    // --- Right Wall ---
     ctx.fillStyle = data.color;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineTo(x + w, y - w/2);
-    ctx.lineTo(x + w, y - w/2 - h);
+    ctx.lineTo(x + w, y - w / 2);
+    ctx.lineTo(x + w, y - w / 2 - h);
     ctx.lineTo(x, y - h);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
+    // --- Left Wall ---
+    ctx.fillStyle = data.color;
     ctx.beginPath();
-    ctx.moveTo(x,y);
-    ctx.lineTo(x - w, y - w/2);
-    ctx.lineTo(x - w, y - w/2 - h);
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - w, y - w / 2);
+    ctx.lineTo(x - w, y - w / 2 - h);
     ctx.lineTo(x, y - h);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
-    if(data.type === 'hospital'){
-        // Red Cross
-        ctx.fillStyle = '#D9534F';
-        ctx.fillRect(x-15, y - h, 30, 10);
-        ctx.fillRect(x-5, y - h + 15, 10, -30);
+    
+    // --- Building-specific details ---
+    if (data.type === 'house') {
+        // Door on the left wall
+        drawIsoRectSide(x - w*0.3, y - 5, w*0.4, h*0.6, '#6b4f3a');
+        // Window on the right wall
+        drawIsoRect(x + w*0.2, y - h*0.5, w*0.6, h*0.35, '#aaccff');
     }
 
-    // Roof
+    if (data.type === 'hospital') {
+        // Red Cross on the front
+        ctx.fillStyle = '#D9534F';
+        const crossSize = 20;
+        ctx.beginPath();
+        ctx.moveTo(x - crossSize / 2, y - h * 0.7 - crossSize / 2);
+        ctx.lineTo(x + crossSize / 2, y - h * 0.7 + crossSize / 2);
+        ctx.lineTo(x + crossSize / 2, y - h * 0.7 - crossSize / 2);
+        ctx.lineTo(x - crossSize / 2, y - h * 0.7 + crossSize / 2);
+        ctx.closePath();
+        
+        ctx.fillRect(x - crossSize/2, y - h*0.75, crossSize, 10);
+        ctx.fillRect(x-5, y - h*0.75 + crossSize/2, 10, -crossSize);
+        
+        // Windows
+        drawIsoRect(x + w * 0.2, y - h * 0.3, w * 0.2, h * 0.2, '#aaccff');
+        drawIsoRect(x + w * 0.6, y - h * 0.3, w * 0.2, h * 0.2, '#aaccff');
+        drawIsoRect(x + w * 0.2, y - h * 0.7, w * 0.2, h * 0.2, '#aaccff');
+        drawIsoRect(x + w * 0.6, y - h * 0.7, w * 0.2, h * 0.2, '#aaccff');
+    }
+
+    if (data.type === 'school') {
+        // Double doors
+        drawIsoRectSide(x - w*0.1, y, w*0.35, h*0.7, '#6b4f3a');
+        drawIsoRectSide(x - w*0.55, y, w*0.35, h*0.7, '#6b4f3a');
+
+        // Sign
+        ctx.fillStyle = '#f0e68c';
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.1, y - h * 0.85);
+        ctx.lineTo(x + w * 0.9, y - h * 0.85 - w*0.4);
+        ctx.lineTo(x + w * 0.9, y - h * 0.85 - w*0.4 - h*0.15);
+        ctx.lineTo(x + w * 0.1, y - h * 0.85 - h*0.15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = 'black';
+        ctx.font = 'bold 16px "Belleza"';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.save();
+        ctx.transform(1, -0.5, 0, 1, 0, -h*0.85 - h*0.075);
+        ctx.fillText("T&P", w*0.5, 0);
+        ctx.restore();
+    }
+
+    // --- Roof ---
     if (rh > 0) {
+      // Pitched Roof
       ctx.fillStyle = data.roofColor;
+      // Right side of roof
       ctx.beginPath();
       ctx.moveTo(x, y - h - rh);
       ctx.lineTo(x + w, y - w/2 - h);
       ctx.lineTo(x, y - h);
-      ctx.lineTo(x-w, y-w/2 - h);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-
-       if(data.type === 'school'){
-        ctx.fillStyle = 'white';
-        ctx.font = 'bold 14px "Belleza"';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.save();
-        ctx.transform(1, -0.5, 0, 1, 0, -h - rh/2 + 20);
-        ctx.fillText("T&P", -w / 2 + 10, w / 4);
-        ctx.restore();
-      }
+      // Left side of roof
+      ctx.beginPath();
+      ctx.moveTo(x, y - h - rh);
+      ctx.lineTo(x - w, y - w/2 - h);
+      ctx.lineTo(x, y - h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     } else {
-       // Flat roof for hospital
+       // Flat roof
       ctx.fillStyle = data.roofColor;
       ctx.beginPath();
       ctx.moveTo(x, y - h);
@@ -266,6 +338,7 @@ const GameCanvas: React.FC<GameCanvasProps> = ({
 
     ctx.restore();
   };
+
 
   const drawBuildingGhost = (ctx: CanvasRenderingContext2D, type: BuildingType, x: number, y: number) => {
     const data = BUILDING_DATA[type];
